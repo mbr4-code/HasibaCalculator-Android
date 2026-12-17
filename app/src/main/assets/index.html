@@ -300,7 +300,7 @@ function renderTape() {
     number.className = 'row-number';
     number.textContent = String(i + 1);
     number.setAttribute('aria-label', 'رقم السطر ' + (i + 1));
-    row.append(op, inp, del, number);
+    row.append(number, op, inp, del);
     tape.appendChild(row);
   });
   tape.scrollTop = tape.scrollHeight;
