@@ -66,6 +66,8 @@ body{background:radial-gradient(120% 55% at 100% 0,rgba(31,107,102,.16),transpar
 .empty{color:var(--muted);text-align:center;padding:24px 0}
 .k:focus-visible,.op:focus-visible,.btn:focus-visible,.history-btn:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tools{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;padding:2px 0 0}
+.tools{max-height:52px;opacity:1;transform:translateY(0);overflow:hidden;transition:max-height .32s cubic-bezier(.22,1,.36,1),opacity .24s,transform .32s,padding .32s}
+.app.tools-hidden .tools{max-height:0;opacity:0;transform:translateY(-8px);padding-top:0;padding-bottom:0;pointer-events:none}
 .tl{position:relative;height:36px;border-radius:11px;border:1px solid var(--rule);background:linear-gradient(180deg,var(--paper),var(--fn));color:var(--ink);font:inherit;font-size:14px;cursor:pointer;box-shadow:0 2px 0 var(--rule);transition:transform .12s;animation:keyIn .5s var(--ease) backwards;animation-delay:calc(var(--i,0)*28ms + 90ms)}
 .tl.m{color:var(--accent);font-weight:600}
 .tl:active{transform:translateY(2px) scale(.92);box-shadow:none}
@@ -178,6 +180,35 @@ try {
 } catch (e) { saved = []; }
 
 const $ = id => document.getElementById(id);
+
+(function setupToolsSwipe() {
+  const resultArea = document.querySelector('.total');
+  const app = document.querySelector('.app');
+  let startY = null;
+  let startX = null;
+
+  resultArea.addEventListener('touchstart', event => {
+    if (event.touches.length !== 1) return;
+    startY = event.touches[0].clientY;
+    startX = event.touches[0].clientX;
+  }, { passive: true });
+
+  resultArea.addEventListener('touchend', event => {
+    if (startY === null || !event.changedTouches.length) return;
+    const dy = event.changedTouches[0].clientY - startY;
+    const dx = event.changedTouches[0].clientX - startX;
+    if (Math.abs(dy) > 38 && Math.abs(dy) > Math.abs(dx) * 1.25) {
+      app.classList.toggle('tools-hidden', dy > 0);
+    }
+    startY = null;
+    startX = null;
+  }, { passive: true });
+
+  resultArea.addEventListener('touchcancel', () => {
+    startY = null;
+    startX = null;
+  }, { passive: true });
+})();
 
 function persist() {
   try { localStorage.setItem('hasiba_saved', JSON.stringify(saved)); return true; }
