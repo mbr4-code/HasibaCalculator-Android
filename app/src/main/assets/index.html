@@ -108,10 +108,15 @@ body{
 .saved{border:1px solid var(--rule);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
 .meta{font-size:13px;color:var(--muted);direction:ltr;text-align:left}
 .empty{color:var(--muted);text-align:center;padding:24px 0}
+.draft-actions{display:flex;align-items:center;gap:8px;padding:0 2px 8px}
+.draft-actions[hidden]{display:none}
+.draft-label{flex:1;color:var(--muted);font-size:13px}
+.draft-actions .btn{flex:0 0 auto;padding:8px 12px;font-size:13px}
 </style>
 </head>
 <body>
 <div class="app">
+  <div id="draftActions" class="draft-actions" hidden></div>
   <div class="tape" id="tape" aria-label="العمليات"></div>
 
   <div class="total">
@@ -157,6 +162,19 @@ const KEYS = [
 let rows = [{ op: '', val: '' }];
 let active = 0;          // index of the row receiving keypad input; -1 = none
 let saved = [];
+let draft = null;
+try {
+  const rawDraft = localStorage.getItem('hasiba_current_draft');
+  if (rawDraft) {
+    const parsed = JSON.parse(rawDraft);
+    if (parsed && Array.isArray(parsed.rows) && parsed.rows.length && parsed.rows.every(r => r && typeof r.val === 'string')) {
+      draft = parsed;
+      rows = parsed.rows.map(r => ({ op: OPS.includes(r.op) ? r.op : '', val: r.val }));
+      rows[0].op = '';
+      active = Number.isInteger(parsed.active) ? Math.min(Math.max(parsed.active, -1), rows.length - 1) : rows.length - 1;
+    }
+  }
+} catch (e) { draft = null; }
 try {
   saved = JSON.parse(localStorage.getItem('hasiba_saved') || '[]');
   if (!Array.isArray(saved)) saved = [];
@@ -167,6 +185,51 @@ const $ = id => document.getElementById(id);
 function persist() {
   try { localStorage.setItem('hasiba_saved', JSON.stringify(saved)); return true; }
   catch (e) { return false; }
+}
+
+function persistDraft() {
+  const hasContent = rows.some(r => r.val !== '');
+  if (!hasContent) {
+    try { localStorage.removeItem('hasiba_current_draft'); } catch (e) {}
+    draft = null;
+    renderDraftActions();
+    return;
+  }
+  draft = { rows: rows.map(r => ({ op: r.op, val: r.val })), active, updatedAt: Date.now() };
+  try {
+    localStorage.setItem('hasiba_current_draft', JSON.stringify(draft));
+    renderDraftActions();
+  } catch (e) {
+    flash('تعذّر حفظ العملية تلقائياً');
+  }
+}
+
+function clearDraft() {
+  try { localStorage.removeItem('hasiba_current_draft'); } catch (e) {}
+  draft = null;
+  renderDraftActions();
+}
+
+function renderDraftActions() {
+  const bar = $('draftActions');
+  if (!bar) return;
+  const hasContent = rows.some(r => r.val !== '');
+  bar.hidden = !hasContent;
+  if (!hasContent) { bar.innerHTML = ''; return; }
+  bar.innerHTML = '';
+  const label = document.createElement('span');
+  label.className = 'draft-label';
+  label.textContent = 'العملية محفوظة تلقائياً';
+  const save = btn('حفظ', 'btn primary', openSave);
+  const remove = btn('حذف', 'btn danger', () => {
+    if (!confirm('تحذف العملية الحالية؟')) return;
+    rows = [{ op: '', val: '' }];
+    active = 0;
+    clearDraft();
+    renderTape();
+    updateTotal();
+  });
+  bar.append(label, save, remove);
 }
 
 function cur() {
@@ -196,6 +259,7 @@ function fmt(n) {
 }
 
 function updateTotal() {
+  persistDraft();
   $('tnum').textContent = fmt(compute());
   const n = rows.filter(r => r.val !== '').length;
   if (!$('status').dataset.flash) $('status').textContent = n ? 'عدد العمليات: ' + n : '';
@@ -342,6 +406,7 @@ $('saveOk').onclick = () => {
   });
   const ok = persist();
   $('saveSheet').classList.remove('open');
+  if (ok) clearDraft();
   flash(ok ? 'تم الحفظ ✓' : 'تعذّر الحفظ على هذا الجهاز');
 };
 
