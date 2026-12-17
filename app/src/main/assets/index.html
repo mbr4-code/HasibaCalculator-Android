@@ -28,7 +28,8 @@ body{background:radial-gradient(120% 55% at 100% 0,rgba(31,107,102,.16),transpar
 .row.swipe-delete{animation:swipeOut .2s ease-in forwards;pointer-events:none}
 .total{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-end;text-align:right;margin:10px 0 4px;padding:8px 14px 4px;border-radius:18px;border:1px solid var(--rule);background:linear-gradient(135deg,var(--paper),var(--fn));box-shadow:0 10px 20px -14px var(--sh);animation:drop .8s .1s var(--ease) backwards}
 .sheen{position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.5) 50%,transparent 70%);transform:translateX(-120%);pointer-events:none}
-.status-line{display:flex;flex-direction:row-reverse;align-items:center;gap:7px;min-height:24px}
+.status-line{display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:7px;min-height:24px}
+.history-actions{display:flex;flex-direction:row;align-items:center;gap:7px;direction:ltr;margin-right:auto;flex:0 0 auto}
 .total #status{font-size:13px;color:var(--muted);min-height:18px}
 .history-btn{width:27px;height:26px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-size:19px;line-height:1;cursor:pointer;transition:transform .15s,opacity .2s,background .2s}
 .history-btn:active:not(:disabled){transform:scale(.8);background:var(--rule)}
@@ -38,7 +39,10 @@ body{background:radial-gradient(120% 55% at 100% 0,rgba(31,107,102,.16),transpar
 .undo-log-btn.visible{display:inline-flex}
 .undo-log-btn svg{width:18px;height:18px}
 .history-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.total #tnum{direction:ltr;transform-origin:right center;font-size:44px;font-weight:500;line-height:1.08;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-variant-numeric:tabular-nums}
+.result-line{width:100%;display:flex;align-items:baseline;justify-content:space-between;gap:8px;direction:ltr;min-width:0}
+.previous-result{flex:1;min-width:0;text-align:left;color:var(--muted);opacity:.62;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:23px;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.previous-result[hidden]{display:none}
+.total #tnum{flex:0 1 auto;direction:ltr;transform-origin:right center;font-size:44px;font-weight:500;line-height:1.08;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
 #tnum.err{color:#d12f2f}
 .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:6px 0 4px}
 .k{position:relative;overflow:hidden;height:52px;border:1px solid var(--rule);border-radius:16px;background:linear-gradient(180deg,var(--paper),var(--key));color:var(--ink);font:inherit;font-size:24px;cursor:pointer;box-shadow:0 3px 0 var(--rule),0 9px 12px -8px var(--sh);transition:transform .12s,box-shadow .12s;animation:keyIn .6s var(--ease) backwards;animation-delay:calc(var(--i,0)*32ms + 150ms)}
@@ -108,14 +112,16 @@ body{background:radial-gradient(120% 55% at 100% 0,rgba(31,107,102,.16),transpar
   <div class="total">
     <span class="sheen" id="sheen"></span>
     <span class="memtag" id="memTag">M</span>
-    <div id="tnum">0</div>
+    <div class="result-line"><div id="previousResult" class="previous-result" hidden></div><div id="tnum">0</div></div>
     <div class="status-line">
       <div id="status"></div>
+      <div class="history-actions">
       <button class="history-btn undo-btn" id="undoBtn" type="button" aria-label="تراجع" title="تراجع" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
       <button class="history-btn undo-log-btn" id="undoLogBtn" type="button" aria-label="تاريخ التراجع" title="تاريخ التراجع"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button>
       <button class="history-btn redo-btn" id="redoBtn" type="button" aria-label="تقدّم" title="تقدّم" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
       <button class="history-btn copy-btn" id="copyBtn" type="button" aria-label="نسخ النتيجة" title="نسخ النتيجة"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button>
       <button class="history-btn copy-btn" id="tapeBtn" type="button" aria-label="نسخ الشريط" title="نسخ الشريط"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
+      </div>
     </div>
   </div>
 
@@ -160,7 +166,7 @@ const KEYS = [
   ['7'],['8'],['9'],['×','op'],
   ['4'],['5'],['6'],['−','op'],
   ['1'],['2'],['3'],['+','op tall'],
-  ['0'],['.'],['=','eq']
+  ['.'],['0'],['=','eq']
 ];
 
 let rows = [{ op: '', val: '' }];
@@ -169,6 +175,7 @@ let saved = [];
 let draft = null;
 const seen = new WeakSet();
 let noAnim = true, shown = 0, raf = 0;
+let previousResult = null;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const undoStack = [];
 const redoStack = [];
@@ -407,6 +414,8 @@ function burst() {
 
 function updateTotal() {
   setTotal(compute());
+  const previous = $('previousResult');
+  if (previous) { previous.textContent = previousResult ?? ''; previous.hidden = previousResult === null; }
   const n = rows.filter(r => r.val !== '').length;
   if (!$('status').dataset.flash) $('status').textContent = n ? 'عدد العمليات: ' + n : '';
 }
@@ -508,6 +517,7 @@ function renderTape() {
 function press(k) {
   recordHistory();
   if (k === 'C') {
+    previousResult = null;
     rows = [{ op: '', val: '' }];
     active = 0;
   }
@@ -530,12 +540,14 @@ function press(k) {
     active = -1;
   }
   else if (OPS.includes(k)) {
+    if (active < 0) previousResult = fmt(compute());
     const i = cur(), r = rows[i];
     if (r.val === '' && i > 0) { r.op = k; active = i; }
     else { rows.splice(i + 1, 0, { op: k, val: '' }); active = i + 1; }
   }
   else {
     if (active < 0) {
+      previousResult = fmt(compute());
       const last = rows.length - 1;
       if (rows[last].val !== '') { rows.push({ op: '+', val: '' }); active = rows.length - 1; }
       else active = last;
