@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ar" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حاسبة الشريط</title>
+<meta name="claude:search" content="Arabic right-to-left calculator web page. Operations are stacked vertically like a paper tape, each line editable before or after the total. Calculations can be saved, named, reopened and deleted.">
+<style>
+:root{
+  --bg:#f3efe6; --paper:#fffdf7; --ink:#1d1b17; --muted:#8a8374; --rule:#e4dccb;
+  --key:#fffdf7; --fn:#e9e2d2; --accent:#1f6b66; --rust:#b5532b; --rowActive:#f6ead8;
+  color-scheme:light; box-sizing:border-box;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#131210; --paper:#1c1b18; --ink:#efe9dc; --muted:#938b7a; --rule:#34302a;
+    --key:#24221e; --fn:#33302a; --accent:#4fb3ac; --rust:#e08a5e; --rowActive:#2d271d;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#131210; --paper:#1c1b18; --ink:#efe9dc; --muted:#938b7a; --rule:#34302a;
+  --key:#24221e; --fn:#33302a; --accent:#4fb3ac; --rust:#e08a5e; --rowActive:#2d271d;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+}
+.app{
+  height:100%; max-width:460px; margin:0 auto; display:flex; flex-direction:column;
+  padding:calc(env(safe-area-inset-top,0px) + 8px) 14px calc(env(safe-area-inset-bottom,0px) + 10px);
+}
+.top{display:flex;justify-content:space-between;align-items:center;padding:4px 2px 10px}
+.top h1{font-size:18px;font-weight:600;margin:0}
+.top button{
+  background:none;border:none;color:var(--accent);font:inherit;font-size:15px;
+  padding:8px 6px;cursor:pointer;border-radius:8px;
+}
+.top button:focus-visible,.k:focus-visible,.op:focus-visible,.btn:focus-visible,input:focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px;
+}
+
+.tape{
+  flex:1; min-height:140px; overflow:auto; background:var(--paper);
+  border:1px solid var(--rule); border-radius:14px; padding:8px 8px 4px;
+}
+.row{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:10px;border-bottom:1px dashed var(--rule)}
+.row:last-child{border-bottom:none}
+.row.active{background:var(--rowActive)}
+.op{
+  flex:0 0 auto; width:36px; height:36px; border-radius:50%; border:1px solid var(--rule);
+  background:var(--fn); color:var(--rust); font:inherit; font-size:18px; cursor:pointer;
+}
+.op.hidden{visibility:hidden}
+.val{
+  flex:1; min-width:0; border:none; background:transparent; color:var(--ink);
+  font-size:22px; text-align:left; direction:ltr; padding:6px 4px; outline:none;
+  font-variant-numeric:tabular-nums;
+}
+.val::placeholder{color:var(--muted)}
+.del{border:none;background:none;color:var(--muted);font-size:16px;cursor:pointer;padding:6px}
+
+.total{
+  display:flex;flex-direction:column;align-items:flex-start;padding:12px 6px 6px;
+}
+.total #status{font-size:13px;color:var(--muted);min-height:18px}
+.total #tnum{
+  direction:ltr;font-size:46px;font-weight:500;line-height:1.1;max-width:100%;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);
+}
+
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:6px 0 4px}
+.k{
+  height:62px; border:none; border-radius:18px; background:var(--key); color:var(--ink);
+  font:inherit; font-size:24px; cursor:pointer; border:1px solid var(--rule);
+}
+.k.fn{background:var(--fn);font-size:20px}
+.k.op{background:var(--accent);color:#fff;border-color:transparent;width:auto;height:62px;border-radius:18px;font-size:24px}
+.k.zero{grid-column:span 2;text-align:left;padding-left:26px}
+.k.eq{background:var(--rust);color:#fff;border-color:transparent}
+
+.sheet{
+  position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;
+  justify-content:center;z-index:10;
+}
+.sheet.open{display:flex}
+.card{
+  background:var(--paper);width:100%;max-width:460px;max-height:82%;overflow:auto;
+  border-radius:20px 20px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom,0px) + 16px);
+  display:flex;flex-direction:column;gap:12px;
+}
+.card h2{font-size:17px;margin:0;font-weight:600}
+.head{display:flex;justify-content:space-between;align-items:center}
+.text{
+  width:100%;padding:12px;border-radius:12px;border:1px solid var(--rule);
+  background:var(--bg);color:var(--ink);font:inherit;font-size:16px;
+}
+.btn{
+  flex:1;padding:12px;border-radius:12px;border:1px solid var(--rule);font:inherit;font-size:15px;
+  cursor:pointer;background:var(--fn);color:var(--ink);
+}
+.btn.primary{background:var(--accent);color:#fff;border-color:transparent}
+.btn.danger{color:var(--rust)}
+.btns{display:flex;gap:8px}
+.saved{border:1px solid var(--rule);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.meta{font-size:13px;color:var(--muted);direction:ltr;text-align:left}
+.empty{color:var(--muted);text-align:center;padding:24px 0}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="tape" id="tape" aria-label="العمليات"></div>
+
+  <div class="total">
+    <div id="tnum">0</div>
+    <div id="status"></div>
+  </div>
+
+  <div class="keys" id="keys"></div>
+</div>
+
+<div class="sheet" id="saveSheet">
+  <div class="card">
+    <div class="head"><h2>حفظ الحساب</h2></div>
+    <input class="text" id="saveName" type="text" maxlength="60" placeholder="اسم الحساب">
+    <div class="btns">
+      <button class="btn" id="saveCancel">إلغاء</button>
+      <button class="btn primary" id="saveOk">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="listSheet">
+  <div class="card">
+    <div class="head">
+      <h2>الحسابات المحفوظة</h2>
+      <button class="btn" id="listClose" style="flex:0 0 auto;padding:8px 14px">إغلاق</button>
+    </div>
+    <button class="btn primary" id="listSaveCurrent">💾 حفظ العملية الحالية</button>
+    <div id="savedList"></div>
+  </div>
+</div>
+
+<script>
+const OPS = ['+', '−', '×', '÷'];
+const KEYS = [
+  ['C','fn'],['⌫','fn'],['save','fn'],['÷','op'],
+  ['7'],['8'],['9'],['×','op'],
+  ['4'],['5'],['6'],['−','op'],
+  ['1'],['2'],['3'],['+','op'],
+  ['%','fn'],['0'],['.'],['=','eq']
+];
+
+let rows = [{ op: '', val: '' }];
+let active = 0;          // index of the row receiving keypad input; -1 = none
+let saved = [];
+try {
+  saved = JSON.parse(localStorage.getItem('hasiba_saved') || '[]');
+  if (!Array.isArray(saved)) saved = [];
+} catch (e) { saved = []; }
+
+const $ = id => document.getElementById(id);
+
+function persist() {
+  try { localStorage.setItem('hasiba_saved', JSON.stringify(saved)); return true; }
+  catch (e) { return false; }
+}
+
+function cur() {
+  return (active >= 0 && active < rows.length) ? active : rows.length - 1;
+}
+
+// Standard precedence: × and ÷ bind before + and −.
+function compute() {
+  const items = rows
+    .filter(r => r.val !== '' && r.val !== '.')
+    .map(r => ({ op: r.op, v: Number(r.val) }));
+  if (!items.length) return 0;
+  let total = 0, term = items[0].v;
+  for (let i = 1; i < items.length; i++) {
+    const { op, v } = items[i];
+    if (op === '×') term *= v;
+    else if (op === '÷') { if (v === 0) return NaN; term /= v; }
+    else { total += term; term = (op === '−') ? -v : v; }
+  }
+  return total + term;
+}
+
+function fmt(n) {
+  if (!isFinite(n)) return 'خطأ';
+  const r = parseFloat(n.toFixed(10));
+  return r.toLocaleString('en-US', { maximumFractionDigits: 10 });
+}
+
+function updateTotal() {
+  $('tnum').textContent = fmt(compute());
+  const n = rows.filter(r => r.val !== '').length;
+  if (!$('status').dataset.flash) $('status').textContent = n ? 'عدد العمليات: ' + n : '';
+}
+
+function flash(msg) {
+  const s = $('status');
+  s.dataset.flash = '1';
+  s.textContent = msg;
+  clearTimeout(flash.t);
+  flash.t = setTimeout(() => { delete s.dataset.flash; updateTotal(); }, 2000);
+}
+
+function highlight() {
+  [...$('tape').children].forEach((el, i) => el.classList.toggle('active', i === active));
+}
+
+function renderTape() {
+  const tape = $('tape');
+  tape.innerHTML = '';
+  rows.forEach((r, i) => {
+    const row = document.createElement('div');
+    row.className = 'row' + (i === active ? ' active' : '');
+
+    const op = document.createElement('button');
+    op.className = 'op' + (i === 0 ? ' hidden' : '');
+    op.textContent = r.op || '+';
+    op.setAttribute('aria-label', 'تغيير العملية');
+    op.onclick = () => {
+      if (i === 0) return;
+      r.op = OPS[(OPS.indexOf(r.op) + 1) % OPS.length];
+      active = i; renderTape(); updateTotal();
+    };
+
+    const inp = document.createElement('input');
+    inp.className = 'val';
+    inp.type = 'text';
+    inp.inputMode = 'decimal';
+    inp.placeholder = '0';
+    inp.value = r.val;
+    inp.setAttribute('aria-label', 'قيمة السطر');
+    inp.onfocus = () => { active = i; highlight(); };
+    inp.oninput = () => {
+      let v = inp.value
+        .replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632)
+        .replace(/[^0-9.]/g, '');
+      const dot = v.indexOf('.');
+      if (dot > -1) v = v.slice(0, dot + 1) + v.slice(dot + 1).replace(/\./g, '');
+      r.val = v;
+      if (inp.value !== v) inp.value = v;
+      updateTotal();
+    };
+
+    const del = document.createElement('button');
+    del.className = 'del';
+    del.textContent = '✕';
+    del.setAttribute('aria-label', 'حذف السطر');
+    del.onclick = () => {
+      rows.splice(i, 1);
+      if (!rows.length) rows = [{ op: '', val: '' }];
+      rows[0].op = '';
+      active = Math.min(active, rows.length - 1);
+      renderTape(); updateTotal();
+    };
+
+    row.append(op, inp, del);
+    tape.appendChild(row);
+  });
+  tape.scrollTop = tape.scrollHeight;
+}
+
+function press(k) {
+  if (k === 'C') {
+    rows = [{ op: '', val: '' }];
+    active = 0;
+  }
+  else if (k === '⌫') {
+    const i = cur(), r = rows[i];
+    if (r.val) r.val = r.val.slice(0, -1);
+    else if (rows.length > 1) {
+      rows.splice(i, 1);
+      rows[0].op = '';
+      active = Math.min(i, rows.length - 1);
+    }
+  }
+  else if (k === '%') {
+    const i = cur();
+    if (rows[i].val !== '') rows[i].val = String(+(Number(rows[i].val) / 100).toFixed(10));
+  }
+  else if (k === '=') {
+    while (rows.length > 1 && rows[rows.length - 1].val === '') rows.pop();
+    active = -1;
+  }
+  else if (OPS.includes(k)) {
+    const i = cur(), r = rows[i];
+    if (r.val === '' && i > 0) { r.op = k; active = i; }
+    else { rows.splice(i + 1, 0, { op: k, val: '' }); active = i + 1; }
+  }
+  else {
+    if (active < 0) {
+      const last = rows.length - 1;
+      if (rows[last].val !== '') { rows.push({ op: '+', val: '' }); active = rows.length - 1; }
+      else active = last;
+    }
+    const r = rows[active];
+    if (k === '.') { if (!r.val.includes('.')) r.val = (r.val === '' ? '0' : r.val) + '.'; }
+    else { r.val = (r.val === '0') ? k : r.val + k; }
+  }
+  renderTape();
+  updateTotal();
+}
+
+// Keypad
+KEYS.forEach(([label, cls]) => {
+  const b = document.createElement('button');
+  b.className = 'k ' + (cls === 'fn' ? 'fn' : cls === 'op' ? 'op' : cls === 'eq' ? 'eq' : '') + (cls === 'zero' ? ' zero' : '');
+  b.textContent = label === 'save' ? '💾' : label;
+  b.onclick = () => (label === 'save' ? openList() : press(label));
+  $('keys').appendChild(b);
+});
+
+// Save sheet
+function openSave() {
+  const hasContent = rows.some(r => r.val !== '');
+  if (!hasContent) { flash('لا توجد عمليات لحفظها'); return; }
+  $('saveName').value = '';
+  $('saveName').placeholder = 'حساب ' + (saved.length + 1);
+  $('saveSheet').classList.add('open');
+  setTimeout(() => $('saveName').focus(), 60);
+}
+function openList() { renderList(); $('listSheet').classList.add('open'); }
+$('saveCancel').onclick = () => $('saveSheet').classList.remove('open');
+$('saveOk').onclick = () => {
+  const snapshot = rows.filter(r => r.val !== '').map(r => ({ op: r.op, val: r.val }));
+  if (!snapshot.length) { $('saveSheet').classList.remove('open'); flash('لا توجد عمليات لحفظها'); return; }
+  snapshot[0].op = '';
+  const name = $('saveName').value.trim() || ('حساب ' + (saved.length + 1));
+  saved.unshift({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+    name,
+    rows: snapshot,
+    total: fmt(compute()),
+    date: new Date().toLocaleString('ar')
+  });
+  const ok = persist();
+  $('saveSheet').classList.remove('open');
+  flash(ok ? 'تم الحفظ ✓' : 'تعذّر الحفظ على هذا الجهاز');
+};
+
+// Saved list
+function btn(text, cls, fn) {
+  const b = document.createElement('button');
+  b.className = cls;
+  b.textContent = text;
+  b.onclick = fn;
+  return b;
+}
+
+function renderList() {
+  const list = $('savedList');
+  list.innerHTML = '';
+  if (!saved.length) {
+    const e = document.createElement('div');
+    e.className = 'empty';
+    e.textContent = 'لا توجد حسابات محفوظة بعد';
+    list.appendChild(e);
+    return;
+  }
+  saved.forEach(s => {
+    const card = document.createElement('div');
+    card.className = 'saved';
+
+    const name = document.createElement('input');
+    name.className = 'text';
+    name.type = 'text';
+    name.maxLength = 60;
+    name.value = s.name;
+    name.setAttribute('aria-label', 'اسم الحساب');
+    name.onchange = () => {
+      s.name = name.value.trim() || s.name;
+      name.value = s.name;
+      persist();
+    };
+
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.textContent = s.date + '  —  ' + s.total;
+
+    const acts = document.createElement('div');
+    acts.className = 'btns';
+
+    const open = btn('فتح', 'btn primary', () => {
+      rows = s.rows.map(r => ({ op: r.op, val: r.val }));
+      if (!rows.length) rows = [{ op: '', val: '' }];
+      rows[0].op = '';
+      active = -1;
+      $('listSheet').classList.remove('open');
+      renderTape(); updateTotal();
+    });
+
+    let armed = false;
+    const del = btn('حذف', 'btn danger', () => {
+      if (!armed) {
+        armed = true;
+        del.textContent = 'تأكيد الحذف';
+        del.classList.add('primary');
+        setTimeout(() => { armed = false; del.textContent = 'حذف'; del.classList.remove('primary'); }, 3000);
+        return;
+      }
+      saved = saved.filter(x => x !== s);
+      persist();
+      renderList();
+    });
+
+    acts.append(open, del);
+    card.append(name, meta, acts);
+    list.appendChild(card);
+  });
+}
+
+$('listSaveCurrent').onclick = () => { $('listSheet').classList.remove('open'); openSave(); };
+$('listClose').onclick = () => $('listSheet').classList.remove('open');
+document.querySelectorAll('.sheet').forEach(sh =>
+  sh.addEventListener('click', e => { if (e.target === sh) sh.classList.remove('open'); })
+);
+
+renderTape();
+updateTotal();
+</script>
+</body>
+</html>
