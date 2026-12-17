@@ -14,7 +14,7 @@ body{background:radial-gradient(120% 55% at 100% 0,rgba(31,107,102,.16),transpar
 .app{height:100%;max-width:460px;margin:0 auto;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px calc(env(safe-area-inset-bottom,0px) + 8px)}
 .app::before{content:"";height:9px;flex:0 0 auto;margin:0 6px;border-radius:9px;background:linear-gradient(#2e2a24,#0c0b09);box-shadow:inset 0 2px 3px #000,0 1px 0 rgba(255,255,255,.45);position:relative;z-index:2}
 .tape{position:relative;flex:1;min-height:140px;overflow:auto;margin:-3px 10px 0;background:var(--paper);border:1px solid var(--rule);border-top:0;border-radius:0 0 16px 16px;padding:10px 6px 4px;box-shadow:0 14px 24px -14px var(--sh);animation:drop .8s var(--ease) backwards}
-.row{display:flex;flex-direction:row-reverse;align-items:center;gap:7px;padding:3px 5px;border-radius:10px;border-bottom:1px dashed var(--rule);transition:background .25s,box-shadow .25s}
+.row{display:flex;flex-direction:row-reverse;align-items:center;gap:7px;padding:3px 5px;border-radius:10px;border-bottom:1px dashed var(--rule);transition:background .25s,box-shadow .25s;touch-action:pan-y;overflow:hidden}
 .row:last-child{border-bottom:none}
 .row.enter{animation:print .45s var(--ease) backwards}
 .row.leaving{animation:out .17s ease-in forwards}
@@ -25,8 +25,7 @@ body{background:radial-gradient(120% 55% at 100% 0,rgba(31,107,102,.16),transpar
 .row .op.hidden{visibility:hidden}
 .val{flex:1;min-width:0;border:none;background:transparent;color:var(--ink);font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:23px;text-align:right;direction:ltr;padding:5px 4px;outline:none;font-variant-numeric:tabular-nums}
 .val::placeholder{color:var(--muted)}
-.del{border:none;background:none;color:var(--muted);font-size:16px;cursor:pointer;padding:6px;transition:color .2s,transform .2s}
-.del:active{color:#d12f2f;transform:scale(1.3) rotate(90deg)}
+.row.swipe-delete{animation:swipeOut .2s ease-in forwards;pointer-events:none}
 .total{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-end;text-align:right;margin:10px 0 4px;padding:8px 14px 4px;border-radius:18px;border:1px solid var(--rule);background:linear-gradient(135deg,var(--paper),var(--fn));box-shadow:0 10px 20px -14px var(--sh);animation:drop .8s .1s var(--ease) backwards}
 .sheen{position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.5) 50%,transparent 70%);transform:translateX(-120%);pointer-events:none}
 .status-line{display:flex;flex-direction:row-reverse;align-items:center;gap:7px;min-height:24px}
@@ -35,6 +34,9 @@ body{background:radial-gradient(120% 55% at 100% 0,rgba(31,107,102,.16),transpar
 .history-btn:active:not(:disabled){transform:scale(.8);background:var(--rule)}
 .history-btn:disabled{opacity:.22;cursor:default}
 .history-btn:not(:disabled){color:var(--ink)}
+.undo-log-btn{display:none;align-items:center;justify-content:center}
+.undo-log-btn.visible{display:inline-flex}
+.undo-log-btn svg{width:18px;height:18px}
 .history-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .total #tnum{direction:ltr;transform-origin:right center;font-size:44px;font-weight:500;line-height:1.08;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-variant-numeric:tabular-nums}
 #tnum.err{color:#d12f2f}
@@ -91,6 +93,7 @@ body{background:radial-gradient(120% 55% at 100% 0,rgba(31,107,102,.16),transpar
 .about button{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;text-decoration:underline}
 @keyframes print{from{opacity:0;transform:translateY(-16px) scaleY(.85);clip-path:inset(0 0 100% 0)}to{opacity:1;transform:none;clip-path:inset(0)}}
 @keyframes out{to{opacity:0;transform:translateX(-44px) scale(.95)}}
+@keyframes swipeOut{to{opacity:0;transform:translateX(var(--swipe-x, -110%));max-height:0;padding-top:0;padding-bottom:0;margin:0}}
 @keyframes drop{from{opacity:0;transform:translateY(-26px)}}
 @keyframes keyIn{from{opacity:0;transform:translateY(24px) scale(.78)}}
 @keyframes itemIn{from{opacity:0;transform:translateY(20px) scale(.97)}}
@@ -109,6 +112,7 @@ body{background:radial-gradient(120% 55% at 100% 0,rgba(31,107,102,.16),transpar
     <div class="status-line">
       <div id="status"></div>
       <button class="history-btn undo-btn" id="undoBtn" type="button" aria-label="تراجع" title="تراجع" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+      <button class="history-btn undo-log-btn" id="undoLogBtn" type="button" aria-label="تاريخ التراجع" title="تاريخ التراجع"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button>
       <button class="history-btn redo-btn" id="redoBtn" type="button" aria-label="تقدّم" title="تقدّم" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
       <button class="history-btn copy-btn" id="copyBtn" type="button" aria-label="نسخ النتيجة" title="نسخ النتيجة"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button>
       <button class="history-btn copy-btn" id="tapeBtn" type="button" aria-label="نسخ الشريط" title="نسخ الشريط"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
@@ -127,6 +131,13 @@ body{background:radial-gradient(120% 55% at 100% 0,rgba(31,107,102,.16),transpar
       <button class="btn" id="saveCancel">إلغاء</button>
       <button class="btn primary" id="saveOk">حفظ</button>
     </div>
+  </div>
+</div>
+
+<div class="sheet" id="undoSheet">
+  <div class="card">
+    <div class="head"><h2>تاريخ التراجع <span class="cnt" id="undoCnt">0</span></h2><button class="x-btn" id="undoLogClose" aria-label="إغلاق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div id="undoHistoryList"></div>
   </div>
 </div>
 
@@ -161,6 +172,8 @@ let noAnim = true, shown = 0, raf = 0;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const undoStack = [];
 const redoStack = [];
+const undoEvents = [];
+const UNDO_EVENT_LIMIT = 50;
 const HISTORY_LIMIT = 10;
 try {
   const rawDraft = localStorage.getItem('hasiba_current_draft');
@@ -237,6 +250,8 @@ function snapshotState() {
 function updateHistoryButtons() {
   $('undoBtn').disabled = undoStack.length === 0;
   $('redoBtn').disabled = redoStack.length === 0;
+  $('undoLogBtn').classList.toggle('visible', undoEvents.length > 0);
+  $('undoCnt').textContent = String(undoEvents.length);
 }
 
 function recordHistory() {
@@ -260,7 +275,10 @@ function undo() {
   if (!undoStack.length) return;
   redoStack.push(snapshotState());
   const previous = undoStack.pop();
+  undoEvents.unshift({ state: previous, at: Date.now() });
+  if (undoEvents.length > UNDO_EVENT_LIMIT) undoEvents.pop();
   restoreState(previous);
+  renderUndoHistory();
   updateHistoryButtons();
 }
 
@@ -438,29 +456,41 @@ function renderTape() {
       persistDraft();
     };
 
-    const del = document.createElement('button');
-    del.className = 'del';
-    del.textContent = '✕';
-    del.setAttribute('aria-label', 'حذف السطر');
-    del.onclick = () => {
-      if (row.classList.contains('leaving')) return;
-      row.classList.add('leaving'); vib(8);
-      setTimeout(() => {
-        const k = rows.indexOf(r); if (k < 0) return;
-        recordHistory();
-        rows.splice(k, 1);
-        if (!rows.length) rows = [{ op: '', val: '' }];
-        rows[0].op = '';
-        active = Math.min(active, rows.length - 1);
-        renderTape(); updateTotal(); persistDraft();
-      }, 170);
-    };
+    let swipeStart = null;
+    row.addEventListener('pointerdown', event => {
+      if (event.target.closest('button')) return;
+      swipeStart = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    });
+    row.addEventListener('pointermove', event => {
+      if (!swipeStart || swipeStart.id !== event.pointerId) return;
+      const dx = event.clientX - swipeStart.x, dy = event.clientY - swipeStart.y;
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.2) event.preventDefault();
+    }, { passive: false });
+    row.addEventListener('pointerup', event => {
+      if (!swipeStart || swipeStart.id !== event.pointerId) return;
+      const dx = event.clientX - swipeStart.x, dy = event.clientY - swipeStart.y;
+      swipeStart = null;
+      if (Math.abs(dx) > 68 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+        row.style.setProperty('--swipe-x', dx < 0 ? '-110%' : '110%');
+        row.classList.add('swipe-delete'); vib(8);
+        setTimeout(() => {
+          const k = rows.indexOf(r); if (k < 0) return;
+          recordHistory();
+          rows.splice(k, 1);
+          if (!rows.length) rows = [{ op: '', val: '' }];
+          rows[0].op = '';
+          active = Math.min(active, rows.length - 1);
+          renderTape(); updateTotal(); persistDraft();
+        }, 190);
+      }
+    });
+    row.addEventListener('pointercancel', () => { swipeStart = null; });
 
     const number = document.createElement('span');
     number.className = 'row-number';
     number.textContent = String(i + 1);
     number.setAttribute('aria-label', 'رقم السطر ' + (i + 1));
-    row.append(number, op, inp, del);
+    row.append(number, op, inp);
     tape.appendChild(row);
   });
   tape.scrollTop = tape.scrollHeight;
@@ -614,6 +644,59 @@ $('saveOk').onclick = () => {
   if (ok) burst();
 };
 
+// Undo history list
+function renderUndoHistory() {
+  const list = $('undoHistoryList');
+  if (!list) return;
+  list.innerHTML = '';
+  $('undoCnt').textContent = String(undoEvents.length);
+  if (!undoEvents.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = 'ما في عمليات تراجع لحدي هسع';
+    list.appendChild(empty);
+    return;
+  }
+  undoEvents.forEach((entry, index) => {
+    const card = document.createElement('div');
+    card.className = 'saved';
+    card.style.setProperty('--i', index);
+    const top = document.createElement('div');
+    top.className = 'stop';
+    const heading = document.createElement('strong');
+    heading.textContent = 'تراجع رقم ' + (undoEvents.length - index);
+    const total = document.createElement('span');
+    total.className = 'tot';
+    const value = computeSnapshot(entry.state.rows);
+    total.textContent = Number.isFinite(value) ? fmt(value) : 'خطأ';
+    top.append(heading, total);
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.textContent = new Date(entry.at).toLocaleString('ar') + ' · ' + entry.state.rows.filter(r => r.val !== '').length + ' عمليات';
+    const restore = btn('استعادة الحالة', 'btn primary', () => {
+      recordHistory();
+      restoreState(entry.state);
+      $('undoSheet').classList.remove('open');
+      flash('تمت استعادة الحالة');
+    });
+    card.append(top, meta, restore);
+    list.appendChild(card);
+  });
+}
+
+function computeSnapshot(sourceRows) {
+  const items = sourceRows.filter(r => r.val !== '' && r.val !== '.').map(r => ({ op: r.op, v: Number(r.val) }));
+  if (!items.length) return 0;
+  let total = 0, term = items[0].v;
+  for (let i = 1; i < items.length; i++) {
+    const { op, v } = items[i];
+    if (op === '×') term *= v;
+    else if (op === '÷') { if (v === 0) return NaN; term /= v; }
+    else { total += term; term = (op === '−') ? -v : v; }
+  }
+  return total + term;
+}
+
 // Saved list
 function btn(text, cls, fn) {
   const b = document.createElement('button');
@@ -694,6 +777,8 @@ function renderList() {
 $('listSaveCurrent').onclick = () => { $('listSheet').classList.remove('open'); openSave(); };
 $('listClose').onclick = () => $('listSheet').classList.remove('open');
 $('undoBtn').onclick = undo;
+$('undoLogBtn').onclick = () => { renderUndoHistory(); $('undoSheet').classList.add('open'); };
+$('undoLogClose').onclick = () => $('undoSheet').classList.remove('open');
 $('redoBtn').onclick = redo;
 $('copyBtn').onclick = copyResult;
 document.querySelectorAll('.sheet').forEach(sh =>
@@ -703,6 +788,7 @@ document.querySelectorAll('.sheet').forEach(sh =>
 renderTape();
 updateTotal();
 updateHistoryButtons();
+renderUndoHistory();
 (function () {
   let v = '1.9';
   try { if (window.Android) v = Android.version(); } catch (e) {}
