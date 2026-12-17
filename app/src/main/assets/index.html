@@ -174,6 +174,14 @@ const undoStack = [];
 const redoStack = [];
 const undoEvents = [];
 const UNDO_EVENT_LIMIT = 50;
+try {
+  const storedUndoEvents = JSON.parse(localStorage.getItem('hasiba_undo_history') || '[]');
+  if (Array.isArray(storedUndoEvents)) {
+    storedUndoEvents.slice(0, UNDO_EVENT_LIMIT).forEach(entry => {
+      if (entry && entry.state && Array.isArray(entry.state.rows) && Number.isFinite(entry.at)) undoEvents.push(entry);
+    });
+  }
+} catch (e) {}
 const HISTORY_LIMIT = 10;
 try {
   const rawDraft = localStorage.getItem('hasiba_current_draft');
@@ -277,6 +285,7 @@ function undo() {
   const previous = undoStack.pop();
   undoEvents.unshift({ state: previous, at: Date.now() });
   if (undoEvents.length > UNDO_EVENT_LIMIT) undoEvents.pop();
+  try { localStorage.setItem('hasiba_undo_history', JSON.stringify(undoEvents)); } catch (e) {}
   restoreState(previous);
   renderUndoHistory();
   updateHistoryButtons();
@@ -664,7 +673,7 @@ function renderUndoHistory() {
     const top = document.createElement('div');
     top.className = 'stop';
     const heading = document.createElement('strong');
-    heading.textContent = 'تراجع رقم ' + (undoEvents.length - index);
+    heading.textContent = 'تراجع رقم ' + (index + 1);
     const total = document.createElement('span');
     total.className = 'tot';
     const value = computeSnapshot(entry.state.rows);
