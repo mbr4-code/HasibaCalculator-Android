@@ -67,7 +67,12 @@ body{
 .total{
   display:flex;flex-direction:column;align-items:flex-end;text-align:right;padding:12px 6px 6px;
 }
+.status-line{display:flex;flex-direction:row-reverse;align-items:center;gap:7px;min-height:24px}
 .total #status{font-size:13px;color:var(--muted);min-height:18px}
+.history-btn{width:25px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--muted);font:inherit;font-size:19px;line-height:1;cursor:pointer}
+.history-btn:disabled{opacity:.22;cursor:default}
+.history-btn:not(:disabled){color:var(--accent)}
+.history-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .total #tnum{
   direction:ltr;font-size:46px;font-weight:500;line-height:1.1;max-width:100%;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);
@@ -117,7 +122,11 @@ body{
 
   <div class="total">
     <div id="tnum">0</div>
-    <div id="status"></div>
+    <div class="status-line">
+      <div id="status"></div>
+      <button class="history-btn" id="undoBtn" type="button" aria-label="تراجع" title="تراجع" disabled>↶</button>
+      <button class="history-btn" id="redoBtn" type="button" aria-label="تقدّم" title="تقدّم" disabled>↷</button>
+    </div>
   </div>
 
   <div class="keys" id="keys"></div>
@@ -159,6 +168,9 @@ let rows = [{ op: '', val: '' }];
 let active = 0;          // index of the row receiving keypad input; -1 = none
 let saved = [];
 let draft = null;
+const undoStack = [];
+const redoStack = [];
+const HISTORY_LIMIT = 10;
 try {
   const rawDraft = localStorage.getItem('hasiba_current_draft');
   if (rawDraft) {
@@ -196,6 +208,55 @@ function persistDraft() {
   } catch (e) {
     flash('تعذّر حفظ العملية تلقائياً');
   }
+}
+
+function snapshotState() {
+  return { rows: rows.map(r => ({ op: r.op, val: r.val })), active };
+}
+
+function updateHistoryButtons() {
+  $('undoBtn').disabled = undoStack.length === 0;
+  $('redoBtn').disabled = redoStack.length === 0;
+}
+
+function recordHistory() {
+  undoStack.push(snapshotState());
+  if (undoStack.length > HISTORY_LIMIT) undoStack.shift();
+  redoStack.length = 0;
+  updateHistoryButtons();
+}
+
+function restoreState(state) {
+  rows = state.rows.map(r => ({ op: r.op, val: r.val }));
+  if (!rows.length) rows = [{ op: '', val: '' }];
+  rows[0].op = '';
+  active = Math.min(Math.max(state.active, -1), rows.length - 1);
+  renderTape();
+  updateTotal();
+  persistDraft();
+}
+
+function undo() {
+  if (!undoStack.length) return;
+  redoStack.push(snapshotState());
+  const previous = undoStack.pop();
+  restoreState(previous);
+  updateHistoryButtons();
+}
+
+function redo() {
+  if (!redoStack.length) return;
+  undoStack.push(snapshotState());
+  if (undoStack.length > HISTORY_LIMIT) undoStack.shift();
+  const next = redoStack.pop();
+  restoreState(next);
+  updateHistoryButtons();
+}
+
+function resetHistory() {
+  undoStack.length = 0;
+  redoStack.length = 0;
+  updateHistoryButtons();
 }
 
 function clearDraft() {
@@ -260,6 +321,7 @@ function renderTape() {
     op.setAttribute('aria-label', 'تغيير العملية');
     op.onclick = () => {
       if (i === 0) return;
+      recordHistory();
       r.op = OPS[(OPS.indexOf(r.op) + 1) % OPS.length];
       active = i; renderTape(); updateTotal(); persistDraft();
     };
@@ -278,6 +340,7 @@ function renderTape() {
         .replace(/[^0-9.]/g, '');
       const dot = v.indexOf('.');
       if (dot > -1) v = v.slice(0, dot + 1) + v.slice(dot + 1).replace(/\./g, '');
+      if (v !== r.val) recordHistory();
       r.val = v;
       if (inp.value !== v) inp.value = v;
       updateTotal();
@@ -289,6 +352,7 @@ function renderTape() {
     del.textContent = '✕';
     del.setAttribute('aria-label', 'حذف السطر');
     del.onclick = () => {
+      recordHistory();
       rows.splice(i, 1);
       if (!rows.length) rows = [{ op: '', val: '' }];
       rows[0].op = '';
@@ -307,6 +371,7 @@ function renderTape() {
 }
 
 function press(k) {
+  recordHistory();
   if (k === 'C') {
     rows = [{ op: '', val: '' }];
     active = 0;
@@ -429,6 +494,7 @@ function renderList() {
     acts.className = 'btns';
 
     const open = btn('فتح', 'btn primary', () => {
+      resetHistory();
       rows = s.rows.map(r => ({ op: r.op, val: r.val }));
       if (!rows.length) rows = [{ op: '', val: '' }];
       rows[0].op = '';
@@ -459,12 +525,15 @@ function renderList() {
 
 $('listSaveCurrent').onclick = () => { $('listSheet').classList.remove('open'); openSave(); };
 $('listClose').onclick = () => $('listSheet').classList.remove('open');
+$('undoBtn').onclick = undo;
+$('redoBtn').onclick = redo;
 document.querySelectorAll('.sheet').forEach(sh =>
   sh.addEventListener('click', e => { if (e.target === sh) sh.classList.remove('open'); })
 );
 
 renderTape();
 updateTotal();
+updateHistoryButtons();
 </script>
 </body>
 </html>
