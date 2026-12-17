@@ -31,7 +31,7 @@ body{
 }
 .app{
   height:100%; max-width:460px; margin:0 auto; display:flex; flex-direction:column;
-  padding:calc(env(safe-area-inset-top,0px) + 8px) 14px calc(env(safe-area-inset-bottom,0px) + 10px);
+  padding:calc(env(safe-area-inset-top,0px) + 5px) 12px calc(env(safe-area-inset-bottom,0px) + 6px);
 }
 .top{display:flex;justify-content:space-between;align-items:center;padding:4px 2px 10px}
 .top h1{font-size:18px;font-weight:600;margin:0}
@@ -47,44 +47,47 @@ body{
   flex:1; min-height:140px; overflow:auto; background:var(--paper);
   border:1px solid var(--rule); border-radius:14px; padding:8px 8px 4px;
 }
-.row{display:flex;flex-direction:row-reverse;align-items:center;gap:8px;padding:4px 6px;border-radius:10px;border-bottom:1px dashed var(--rule)}
+.row{display:flex;flex-direction:row-reverse;align-items:center;gap:7px;padding:3px 5px;border-radius:10px;border-bottom:1px dashed var(--rule)}
 .row:last-child{border-bottom:none}
 .row-number{flex:0 0 22px;text-align:center;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
 .row.active{background:var(--rowActive)}
 .op{
-  flex:0 0 auto; width:36px; height:36px; border-radius:50%; border:1px solid var(--rule);
+  flex:0 0 auto; width:33px; height:33px; border-radius:50%; border:1px solid var(--rule);
   background:var(--fn); color:var(--rust); font:inherit; font-size:18px; cursor:pointer;
 }
 .op.hidden{visibility:hidden}
 .val{
   flex:1; min-width:0; border:none; background:transparent; color:var(--ink);
-  font-size:22px; text-align:right; direction:ltr; padding:6px 4px; outline:none;
+  font-size:23px; text-align:right; direction:ltr; padding:5px 4px; outline:none;
   font-variant-numeric:tabular-nums;
 }
 .val::placeholder{color:var(--muted)}
 .del{border:none;background:none;color:var(--muted);font-size:16px;cursor:pointer;padding:6px}
 
 .total{
-  display:flex;flex-direction:column;align-items:flex-end;text-align:right;padding:12px 6px 6px;
+  display:flex;flex-direction:column;align-items:flex-end;text-align:right;padding:7px 5px 3px;
 }
 .status-line{display:flex;flex-direction:row-reverse;align-items:center;gap:7px;min-height:24px}
 .total #status{font-size:13px;color:var(--muted);min-height:18px}
 .history-btn{width:25px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--muted);font:inherit;font-size:19px;line-height:1;cursor:pointer}
 .history-btn:disabled{opacity:.22;cursor:default}
 .history-btn:not(:disabled){color:var(--accent)}
+.history-btn.undo-btn:not(:disabled){color:#d12f2f}
+.history-btn.redo-btn:not(:disabled){color:#238a45}
+.history-btn.copy-btn{color:var(--accent);font-size:18px}
 .history-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .total #tnum{
-  direction:ltr;font-size:46px;font-weight:500;line-height:1.1;max-width:100%;
+  direction:ltr;font-size:42px;font-weight:500;line-height:1.08;max-width:100%;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);
 }
 
-.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:6px 0 4px}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:4px 0 2px}
 .k{
-  height:62px; border:none; border-radius:18px; background:var(--key); color:var(--ink);
+  height:53px; border:none; border-radius:15px; background:var(--key); color:var(--ink);
   font:inherit; font-size:24px; cursor:pointer; border:1px solid var(--rule);
 }
 .k.fn{background:var(--fn);font-size:20px}
-.k.op{background:var(--accent);color:#fff;border-color:transparent;width:auto;height:62px;border-radius:18px;font-size:24px}
+.k.op{background:var(--accent);color:#fff;border-color:transparent;width:auto;height:53px;border-radius:15px;font-size:23px}
 .k.zero{grid-column:span 2;text-align:left;padding-left:26px}
 .k.eq{background:var(--rust);color:#fff;border-color:transparent}
 
@@ -124,8 +127,9 @@ body{
     <div id="tnum">0</div>
     <div class="status-line">
       <div id="status"></div>
-      <button class="history-btn" id="undoBtn" type="button" aria-label="تراجع" title="تراجع" disabled>↶</button>
-      <button class="history-btn" id="redoBtn" type="button" aria-label="تقدّم" title="تقدّم" disabled>↷</button>
+      <button class="history-btn undo-btn" id="undoBtn" type="button" aria-label="تراجع" title="تراجع" disabled>↶</button>
+      <button class="history-btn redo-btn" id="redoBtn" type="button" aria-label="تقدّم" title="تقدّم" disabled>↷</button>
+      <button class="history-btn copy-btn" id="copyBtn" type="button" aria-label="نسخ النتيجة" title="نسخ النتيجة">⧉</button>
     </div>
   </div>
 
@@ -157,7 +161,7 @@ body{
 <script>
 const OPS = ['+', '−', '×', '÷'];
 const KEYS = [
-  ['C','fn'],['⌫','fn'],['save','fn'],['÷','op'],
+  ['C','fn'],['save','fn'],['⌫','fn'],['÷','op'],
   ['7'],['8'],['9'],['×','op'],
   ['4'],['5'],['6'],['−','op'],
   ['1'],['2'],['3'],['+','op'],
@@ -257,6 +261,31 @@ function resetHistory() {
   undoStack.length = 0;
   redoStack.length = 0;
   updateHistoryButtons();
+}
+
+async function copyResult() {
+  const value = compute();
+  if (!Number.isFinite(value)) { flash('ما في نتيجة قابلة للنسخ'); return; }
+  const text = String(parseFloat(value.toFixed(10)));
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const field = document.createElement('textarea');
+      field.value = text;
+      field.setAttribute('readonly', '');
+      field.style.position = 'fixed';
+      field.style.opacity = '0';
+      document.body.appendChild(field);
+      field.select();
+      const copied = document.execCommand('copy');
+      field.remove();
+      if (!copied) throw new Error('Clipboard unavailable');
+    }
+    flash('تم نسخ النتيجة ✓');
+  } catch (e) {
+    flash('تعذّر نسخ النتيجة');
+  }
 }
 
 function clearDraft() {
@@ -527,6 +556,7 @@ $('listSaveCurrent').onclick = () => { $('listSheet').classList.remove('open'); 
 $('listClose').onclick = () => $('listSheet').classList.remove('open');
 $('undoBtn').onclick = undo;
 $('redoBtn').onclick = redo;
+$('copyBtn').onclick = copyResult;
 document.querySelectorAll('.sheet').forEach(sh =>
   sh.addEventListener('click', e => { if (e.target === sh) sh.classList.remove('open'); })
 );
