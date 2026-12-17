@@ -11,13 +11,26 @@ android {
         applicationId "com.hasiba.calculator"
         minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName "1.0"
+        versionCode (System.getenv("GITHUB_RUN_NUMBER")?.toInteger() ?: 2)
+        versionName "1.1"
+    }
+
+    signingConfigs {
+        release {
+            def keystorePath = System.getenv("HASIBA_KEYSTORE_PATH")
+            if (keystorePath) {
+                storeFile file(keystorePath)
+                storePassword System.getenv("HASIBA_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("HASIBA_KEY_ALIAS")
+                keyPassword System.getenv("HASIBA_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
+            signingConfig signingConfigs.release
         }
     }
     compileOptions {
