@@ -11,7 +11,7 @@ android {
         applicationId "com.hasiba.calculator"
         minSdk 26
         targetSdk 34
-        versionCode (System.getenv("GITHUB_RUN_NUMBER")?.toInteger() ?: 2)
+        versionCode (1000 + (System.getenv("GITHUB_RUN_NUMBER")?.toInteger() ?: 1))
         versionName "1.1"
     }
 
