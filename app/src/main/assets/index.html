@@ -49,6 +49,7 @@ body{
 }
 .row{display:flex;flex-direction:row-reverse;align-items:center;gap:8px;padding:4px 6px;border-radius:10px;border-bottom:1px dashed var(--rule)}
 .row:last-child{border-bottom:none}
+.row-number{flex:0 0 22px;text-align:center;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
 .row.active{background:var(--rowActive)}
 .op{
   flex:0 0 auto; width:36px; height:36px; border-radius:50%; border:1px solid var(--rule);
@@ -108,15 +109,10 @@ body{
 .saved{border:1px solid var(--rule);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
 .meta{font-size:13px;color:var(--muted);direction:ltr;text-align:left}
 .empty{color:var(--muted);text-align:center;padding:24px 0}
-.draft-actions{display:flex;flex-direction:row-reverse;align-items:center;gap:8px;padding:0 2px 8px}
-.draft-actions[hidden]{display:none}
-.draft-label{flex:1;color:var(--muted);font-size:13px}
-.draft-actions .btn{flex:0 0 auto;padding:8px 12px;font-size:13px}
 </style>
 </head>
 <body>
 <div class="app">
-  <div id="draftActions" class="draft-actions" hidden></div>
   <div class="tape" id="tape" aria-label="العمليات"></div>
 
   <div class="total">
@@ -192,13 +188,11 @@ function persistDraft() {
   if (!hasContent) {
     try { localStorage.removeItem('hasiba_current_draft'); } catch (e) {}
     draft = null;
-    renderDraftActions();
     return;
   }
   draft = { rows: rows.map(r => ({ op: r.op, val: r.val })), active, updatedAt: Date.now() };
   try {
     localStorage.setItem('hasiba_current_draft', JSON.stringify(draft));
-    renderDraftActions();
   } catch (e) {
     flash('تعذّر حفظ العملية تلقائياً');
   }
@@ -207,29 +201,6 @@ function persistDraft() {
 function clearDraft() {
   try { localStorage.removeItem('hasiba_current_draft'); } catch (e) {}
   draft = null;
-  renderDraftActions();
-}
-
-function renderDraftActions() {
-  const bar = $('draftActions');
-  if (!bar) return;
-  const hasContent = !!draft && rows.some(r => r.val !== '');
-  bar.hidden = !hasContent;
-  if (!hasContent) { bar.innerHTML = ''; return; }
-  bar.innerHTML = '';
-  const label = document.createElement('span');
-  label.className = 'draft-label';
-  label.textContent = 'العملية محفوظة تلقائياً';
-  const save = btn('حفظ', 'btn primary', openSave);
-  const remove = btn('حذف', 'btn danger', () => {
-    if (!confirm('تحذف العملية الحالية؟')) return;
-    rows = [{ op: '', val: '' }];
-    active = 0;
-    clearDraft();
-    renderTape();
-    updateTotal();
-  });
-  bar.append(label, save, remove);
 }
 
 function cur() {
@@ -300,7 +271,7 @@ function renderTape() {
     inp.placeholder = '0';
     inp.value = r.val;
     inp.setAttribute('aria-label', 'قيمة السطر');
-    inp.onfocus = () => { active = i; highlight(); };
+    inp.onfocus = () => { active = i; highlight(); persistDraft(); };
     inp.oninput = () => {
       let v = inp.value
         .replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632)
@@ -325,7 +296,11 @@ function renderTape() {
       renderTape(); updateTotal(); persistDraft();
     };
 
-    row.append(op, inp, del);
+    const number = document.createElement('span');
+    number.className = 'row-number';
+    number.textContent = String(i + 1);
+    number.setAttribute('aria-label', 'رقم السطر ' + (i + 1));
+    row.append(op, inp, del, number);
     tape.appendChild(row);
   });
   tape.scrollTop = tape.scrollHeight;
@@ -490,7 +465,6 @@ document.querySelectorAll('.sheet').forEach(sh =>
 
 renderTape();
 updateTotal();
-if (draft) renderDraftActions();
 </script>
 </body>
 </html>
