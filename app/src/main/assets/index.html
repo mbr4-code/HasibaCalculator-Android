@@ -46,7 +46,7 @@ body{background:radial-gradient(120% 55% at 100% 0,rgba(31,107,102,.16),transpar
 .k:active{transform:translateY(3px) scale(.97);box-shadow:none}
 .rip{position:absolute;width:12px;height:12px;margin:-6px;border-radius:50%;background:currentColor;opacity:.3;pointer-events:none;animation:rip .6s ease-out forwards}
 .spark{position:fixed;width:8px;height:8px;border-radius:2px;pointer-events:none;z-index:30}
-.sheet{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;z-index:10;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);opacity:0;visibility:hidden;transition:opacity .28s,visibility 0s .45s}
+.sheet{direction:rtl;position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;z-index:10;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);opacity:0;visibility:hidden;transition:opacity .28s,visibility 0s .45s}
 .sheet.open{opacity:1;visibility:visible;transition:opacity .28s}
 .card{background:var(--paper);width:100%;max-width:460px;max-height:82%;overflow:auto;border-radius:24px 24px 0 0;padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;flex-direction:column;gap:12px;box-shadow:0 -12px 40px rgba(0,0,0,.3);transform:translateY(100%);transition:transform .5s var(--ease)}
 .sheet.open .card{transform:none}
@@ -62,7 +62,7 @@ body{background:radial-gradient(120% 55% at 100% 0,rgba(31,107,102,.16),transpar
 .btns{display:flex;gap:8px}
 .saved{border:1px solid var(--rule);border-radius:16px;padding:10px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px;background:var(--bg);animation:itemIn .55s var(--ease) backwards;animation-delay:calc(var(--i,0)*60ms + 160ms)}
 .saved.leaving{animation:out .2s ease-in forwards}
-.meta{font-size:13px;color:var(--muted);direction:ltr;text-align:left}
+.meta{font-size:13px;color:var(--muted);direction:rtl;text-align:start}
 .empty{color:var(--muted);text-align:center;padding:24px 0}
 .k:focus-visible,.op:focus-visible,.btn:focus-visible,.history-btn:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tools{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;padding:2px 0 0}
@@ -72,6 +72,19 @@ body{background:radial-gradient(120% 55% at 100% 0,rgba(31,107,102,.16),transpar
 .k.tall{grid-row:span 2;height:auto;font-size:36px}
 .memtag{position:absolute;left:14px;top:8px;font-size:13px;font-weight:700;color:#fff;background:var(--eq1);border-radius:6px;padding:1px 7px;opacity:0;transform:scale(.4);transition:opacity .25s,transform .4s var(--ease)}
 .memtag.on{opacity:1;transform:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn svg,.k svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.k svg{width:26px;height:26px;stroke-width:1.8}
+.cnt{display:inline-block;min-width:24px;padding:1px 8px;margin-inline-start:6px;border-radius:12px;background:var(--fn);color:var(--accent);font-size:13px;text-align:center;vertical-align:middle}
+.x-btn{width:36px;height:36px;border-radius:50%;border:1px solid var(--rule);background:var(--fn);color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:transform .2s}
+.x-btn:active{transform:rotate(90deg) scale(.9)}
+.x-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.stop{display:flex;align-items:center;gap:10px}
+.stop .text{flex:1;min-width:0;font-weight:600;background:transparent;border-color:transparent;padding:8px}
+.stop .text:focus{background:var(--paper)}
+.tot{direction:ltr;font-size:20px;font-weight:600;color:var(--accent);white-space:nowrap}
+.btn.del-btn{flex:0 0 54px;padding:0}
+.empty svg{display:block;width:52px;height:52px;margin:0 auto 8px;fill:none;stroke:var(--muted);stroke-width:1.5;opacity:.6;stroke-linecap:round;stroke-linejoin:round}
 @keyframes print{from{opacity:0;transform:translateY(-16px) scaleY(.85);clip-path:inset(0 0 100% 0)}to{opacity:1;transform:none;clip-path:inset(0)}}
 @keyframes out{to{opacity:0;transform:translateX(-44px) scale(.95)}}
 @keyframes drop{from{opacity:0;transform:translateY(-26px)}}
@@ -116,10 +129,10 @@ body{background:radial-gradient(120% 55% at 100% 0,rgba(31,107,102,.16),transpar
 <div class="sheet" id="listSheet">
   <div class="card">
     <div class="head">
-      <h2>الحسابات المحفوظة</h2>
-      <button class="btn" id="listClose" style="flex:0 0 auto;padding:8px 14px">إغلاق</button>
+      <h2>الحسابات المحفوظة <span class="cnt" id="cnt">0</span></h2>
+      <button class="x-btn" id="listClose" aria-label="إغلاق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
-    <button class="btn primary" id="listSaveCurrent">💾 حفظ العملية الحالية</button>
+    <button class="btn primary" id="listSaveCurrent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>حفظ العملية الحالية</span></button>
     <div id="savedList"></div>
   </div>
 </div>
@@ -468,7 +481,7 @@ KEYS.forEach(([label, cls], n) => {
   const b0 = n;
   const b = document.createElement('button');
   b.className = 'k ' + (cls || '');
-  b.textContent = label === 'save' ? '💾' : label;
+  if (label === 'save') b.innerHTML = SV('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/>'); else b.textContent = label;
   b.style.setProperty('--i', b0);
   b.addEventListener('pointerdown', e => {
     vib(6);
@@ -480,6 +493,9 @@ KEYS.forEach(([label, cls], n) => {
   $('keys').appendChild(b);
 });
 
+function SV(d) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>'; }
+const TRASH = SV('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/>');
+const OPEN = SV('<path d="M5 12h14M13 6l6 6-6 6"/>');
 // Tools strip: memory, sign flip, root, square, percent
 const TOOLS = ['MC', 'MR', 'M+', 'M−', '±', '√', 'x²', '%'];
 let mem = 0;
@@ -576,10 +592,11 @@ function btn(text, cls, fn) {
 function renderList() {
   const list = $('savedList');
   list.innerHTML = '';
+  $('cnt').textContent = saved.length;
   if (!saved.length) {
     const e = document.createElement('div');
     e.className = 'empty';
-    e.textContent = 'لا توجد حسابات محفوظة بعد';
+    e.innerHTML = SV('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>') + '<div>لا توجد حسابات محفوظة بعد</div>';
     list.appendChild(e);
     return;
   }
@@ -602,7 +619,7 @@ function renderList() {
 
     const meta = document.createElement('div');
     meta.className = 'meta';
-    meta.textContent = s.date + '  —  ' + s.total;
+    meta.textContent = s.date + '  ·  ' + s.rows.length + ' أسطر';
 
     const acts = document.createElement('div');
     acts.className = 'btns';
@@ -618,20 +635,24 @@ function renderList() {
     });
 
     let armed = false;
-    const del = btn('حذف', 'btn danger', () => {
+    const del = btn('', 'btn danger del-btn', () => {
       if (!armed) {
         armed = true;
         del.textContent = 'تأكيد الحذف';
         del.classList.add('primary');
-        setTimeout(() => { armed = false; del.textContent = 'حذف'; del.classList.remove('primary'); }, 3000);
+        setTimeout(() => { armed = false; del.innerHTML = TRASH; del.classList.remove('primary'); }, 3000);
         return;
       }
       card.classList.add('leaving');
       setTimeout(() => { saved = saved.filter(x => x !== s); persist(); renderList(); }, 200);
     });
 
+    open.innerHTML = OPEN + '<span>فتح</span>'; del.innerHTML = TRASH;
+    const top = document.createElement('div'); top.className = 'stop';
+    const tot = document.createElement('span'); tot.className = 'tot'; tot.textContent = s.total;
+    top.append(name, tot);
     acts.append(open, del);
-    card.append(name, meta, acts);
+    card.append(top, meta, acts);
     list.appendChild(card);
   });
 }
