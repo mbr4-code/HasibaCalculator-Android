@@ -213,7 +213,7 @@ function clearDraft() {
 function renderDraftActions() {
   const bar = $('draftActions');
   if (!bar) return;
-  const hasContent = rows.some(r => r.val !== '');
+  const hasContent = !!draft && rows.some(r => r.val !== '');
   bar.hidden = !hasContent;
   if (!hasContent) { bar.innerHTML = ''; return; }
   bar.innerHTML = '';
@@ -259,7 +259,6 @@ function fmt(n) {
 }
 
 function updateTotal() {
-  persistDraft();
   $('tnum').textContent = fmt(compute());
   const n = rows.filter(r => r.val !== '').length;
   if (!$('status').dataset.flash) $('status').textContent = n ? 'عدد العمليات: ' + n : '';
@@ -291,7 +290,7 @@ function renderTape() {
     op.onclick = () => {
       if (i === 0) return;
       r.op = OPS[(OPS.indexOf(r.op) + 1) % OPS.length];
-      active = i; renderTape(); updateTotal();
+      active = i; renderTape(); updateTotal(); persistDraft();
     };
 
     const inp = document.createElement('input');
@@ -311,6 +310,7 @@ function renderTape() {
       r.val = v;
       if (inp.value !== v) inp.value = v;
       updateTotal();
+      persistDraft();
     };
 
     const del = document.createElement('button');
@@ -322,7 +322,7 @@ function renderTape() {
       if (!rows.length) rows = [{ op: '', val: '' }];
       rows[0].op = '';
       active = Math.min(active, rows.length - 1);
-      renderTape(); updateTotal();
+      renderTape(); updateTotal(); persistDraft();
     };
 
     row.append(op, inp, del);
@@ -370,6 +370,7 @@ function press(k) {
   }
   renderTape();
   updateTotal();
+  persistDraft();
 }
 
 // Keypad
@@ -458,7 +459,7 @@ function renderList() {
       rows[0].op = '';
       active = -1;
       $('listSheet').classList.remove('open');
-      renderTape(); updateTotal();
+      renderTape(); updateTotal(); persistDraft();
     });
 
     let armed = false;
@@ -489,6 +490,7 @@ document.querySelectorAll('.sheet').forEach(sh =>
 
 renderTape();
 updateTotal();
+if (draft) renderDraftActions();
 </script>
 </body>
 </html>
