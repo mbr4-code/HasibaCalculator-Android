@@ -87,6 +87,10 @@ body{background:radial-gradient(120% 55% at 100% 0,rgba(31,107,102,.16),transpar
 .empty svg{display:block;width:52px;height:52px;margin:0 auto 8px;fill:none;stroke:var(--muted);stroke-width:1.5;opacity:.6;stroke-linecap:round;stroke-linejoin:round}
 .about{text-align:center;color:var(--muted);font-size:12px;padding-top:6px;line-height:2}
 .about button{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;text-decoration:underline}
+.col{flex:1;min-width:0;display:flex;flex-direction:row;align-items:center;gap:8px}
+.row .val{flex:0 0 92px;width:92px;font-size:22px;padding:4px 4px}
+.note{flex:1;min-width:0;border:none;border-inline-end:1px solid var(--rule);background:transparent;color:var(--muted);font:inherit;font-size:13px;text-align:start;direction:rtl;padding:4px 8px;outline:none}
+.note::placeholder{color:var(--muted);opacity:.6}
 @keyframes print{from{opacity:0;transform:translateY(-16px) scaleY(.85);clip-path:inset(0 0 100% 0)}to{opacity:1;transform:none;clip-path:inset(0)}}
 @keyframes out{to{opacity:0;transform:translateX(-44px) scale(.95)}}
 @keyframes drop{from{opacity:0;transform:translateY(-26px)}}
@@ -151,6 +155,7 @@ const KEYS = [
 ];
 
 let rows = [{ op: '', val: '' }];
+let openedSavedId = null;
 let active = 0;          // index of the row receiving keypad input; -1 = none
 let saved = [];
 let draft = null;
@@ -166,7 +171,7 @@ try {
     const parsed = JSON.parse(rawDraft);
     if (parsed && Array.isArray(parsed.rows) && parsed.rows.length && parsed.rows.every(r => r && typeof r.val === 'string')) {
       draft = parsed;
-      rows = parsed.rows.map(r => ({ op: OPS.includes(r.op) ? r.op : '', val: r.val }));
+      rows = parsed.rows.map(r => ({ op: OPS.includes(r.op) ? r.op : '', val: r.val, note: typeof r.note === 'string' ? r.note : '', rid: r.rid || uid36() }));
       rows[0].op = '';
       active = Number.isInteger(parsed.active) ? Math.min(Math.max(parsed.active, -1), rows.length - 1) : rows.length - 1;
     }
@@ -178,6 +183,7 @@ try {
 } catch (e) { saved = []; }
 
 const $ = id => document.getElementById(id);
+function uid36() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
 function persist() {
   try { localStorage.setItem('hasiba_saved', JSON.stringify(saved)); return true; }
@@ -191,7 +197,7 @@ function persistDraft() {
     draft = null;
     return;
   }
-  draft = { rows: rows.map(r => ({ op: r.op, val: r.val })), active, updatedAt: Date.now() };
+  draft = { rows: rows.map(r => ({ op: r.op, val: r.val, note: r.note || '', rid: r.rid })), active, updatedAt: Date.now() };
   try {
     localStorage.setItem('hasiba_current_draft', JSON.stringify(draft));
   } catch (e) {
@@ -200,7 +206,7 @@ function persistDraft() {
 }
 
 function snapshotState() {
-  return { rows: rows.map(r => ({ op: r.op, val: r.val })), active };
+  return { rows: rows.map(r => ({ op: r.op, val: r.val, note: r.note || '', rid: r.rid })), active };
 }
 
 function updateHistoryButtons() {
@@ -216,7 +222,7 @@ function recordHistory() {
 }
 
 function restoreState(state) {
-  rows = state.rows.map(r => ({ op: r.op, val: r.val }));
+  rows = state.rows.map(r => ({ op: r.op, val: r.val, note: r.note || '', rid: r.rid }));
   if (!rows.length) rows = [{ op: '', val: '' }];
   rows[0].op = '';
   active = Math.min(Math.max(state.active, -1), rows.length - 1);
@@ -371,6 +377,7 @@ function renderTape() {
   tape.innerHTML = '';
   let newIdx = 0;
   rows.forEach((r, i) => {
+    if (!r.rid) r.rid = uid36();
     const row = document.createElement('div');
     row.className = 'row' + (i === active ? ' active' : '');
     if (!seen.has(r)) { seen.add(r); if (!noAnim) { row.classList.add('enter'); row.style.animationDelay = (newIdx++ * 45) + 'ms'; } }
@@ -407,6 +414,20 @@ function renderTape() {
       persistDraft();
     };
 
+    const note = document.createElement('input');
+    note.className = 'note';
+    note.type = 'text';
+    note.maxLength = 80;
+    note.placeholder = 'بيان (اختياري)';
+    note.value = r.note || '';
+    note.setAttribute('aria-label', 'بيان السطر');
+    note.onfocus = () => { active = i; highlight(); };
+    note.oninput = () => { r.note = note.value; persistDraft(); };
+
+    const col = document.createElement('div');
+    col.className = 'col';
+    col.append(note, inp);
+
     const del = document.createElement('button');
     del.className = 'del';
     del.textContent = '✕';
@@ -429,7 +450,7 @@ function renderTape() {
     number.className = 'row-number';
     number.textContent = String(i + 1);
     number.setAttribute('aria-label', 'رقم السطر ' + (i + 1));
-    row.append(number, op, inp, del);
+    row.append(number, op, col, del);
     tape.appendChild(row);
   });
   tape.scrollTop = tape.scrollHeight;
@@ -438,6 +459,7 @@ function renderTape() {
 function press(k) {
   recordHistory();
   if (k === 'C') {
+    openedSavedId = null;
     rows = [{ op: '', val: '' }];
     active = 0;
   }
@@ -549,7 +571,7 @@ function cp(t) {
 $('tapeBtn').onclick = () => {
   const items = rows.filter(r => r.val !== '');
   if (!items.length) return flash('الشريط فاضي');
-  const txt = items.map((r, i) => (i ? r.op + ' ' : '  ') + r.val).join('\n') + '\n= ' + fmt(compute());
+  const txt = items.map((r, i) => (i ? r.op + ' ' : '  ') + r.val + (r.note ? '   ' + r.note : '')).join('\n') + '\n= ' + fmt(compute());
   cp(txt).then(ok => flash(ok ? 'تم نسخ الشريط ✓' : 'تعذّر النسخ'));
 };
 
@@ -557,7 +579,7 @@ $('tapeBtn').onclick = () => {
 function openSave() {
   const hasContent = rows.some(r => r.val !== '');
   if (!hasContent) { flash('لا توجد عمليات لحفظها'); return; }
-  $('saveName').value = '';
+  $('saveName').value = (saved.find(x => x.id === openedSavedId) || {}).name || '';
   $('saveName').placeholder = 'حساب ' + (saved.length + 1);
   $('saveSheet').classList.add('open');
   setTimeout(() => $('saveName').focus(), 60);
@@ -565,23 +587,39 @@ function openSave() {
 function openList() { renderList(); $('listSheet').classList.add('open'); }
 $('saveCancel').onclick = () => $('saveSheet').classList.remove('open');
 $('saveOk').onclick = () => {
-  const snapshot = rows.filter(r => r.val !== '').map(r => ({ op: r.op, val: r.val }));
+  const snapshot = rows.filter(r => r.val !== '').map(r => ({ op: r.op, val: r.val, note: r.note || '', rid: r.rid || uid36() }));
   if (!snapshot.length) { $('saveSheet').classList.remove('open'); flash('لا توجد عمليات لحفظها'); return; }
   snapshot[0].op = '';
-  const name = $('saveName').value.trim() || ('حساب ' + (saved.length + 1));
-  saved.unshift({
-    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
-    name,
-    rows: snapshot,
-    total: fmt(compute()),
-    date: new Date().toLocaleString('ar')
-  });
-  const ok = persist();
+  const typed = $('saveName').value.trim();
+  const cur = saved.find(x => x.id === openedSavedId);
+  const stamp = new Date().toLocaleString('ar');
+  let ok;
+  if (cur) {
+    cur.name = typed || cur.name; cur.rows = snapshot; cur.total = fmt(compute()); cur.date = stamp;
+    ok = persist();
+  } else {
+    const rec = { id: uid36(), name: typed || ('حساب ' + (saved.length + 1)), rows: snapshot, total: fmt(compute()), date: stamp };
+    saved.unshift(rec); openedSavedId = rec.id;
+    ok = persist();
+  }
   $('saveSheet').classList.remove('open');
-  if (ok) clearDraft();
-  flash(ok ? 'تم الحفظ ✓' : 'تعذّر الحفظ على هذا الجهاز');
+  flash(ok ? (cur ? 'تم التحديث ✓' : 'تم الحفظ ✓') : 'تعذّر الحفظ على هذا الجهاز');
   if (ok) burst();
 };
+
+// Export a saved calculation as JSON (copied to clipboard) for the Hesabi app
+function exportCalc(s) {
+  const src = s.rows.filter(r => r.val !== '');
+  if (!src.length) return flash('الحساب فاضي');
+  let dirty = false;
+  const lines = src.map((r, i) => {
+    if (!r.rid) { r.rid = uid36(); dirty = true; }
+    return { rid: r.rid, seq: i + 1, op: i === 0 ? '+' : r.op, val: r.val, note: r.note || '' };
+  });
+  if (dirty) persist();
+  const doc = { format: 'hasiba-calc', version: 1, id: s.id, name: s.name, total: s.total, rows: lines };
+  cp(JSON.stringify(doc)).then(ok => flash(ok ? 'تم نسخ الحساب ✓ الصقه في حِسابي' : 'تعذّر النسخ'));
+}
 
 // Saved list
 function btn(text, cls, fn) {
@@ -629,7 +667,8 @@ function renderList() {
 
     const open = btn('فتح', 'btn primary', () => {
       resetHistory();
-      rows = s.rows.map(r => ({ op: r.op, val: r.val }));
+      rows = s.rows.map(r => ({ op: r.op, val: r.val, note: r.note || '', rid: r.rid || uid36() }));
+      openedSavedId = s.id;
       if (!rows.length) rows = [{ op: '', val: '' }];
       rows[0].op = '';
       active = -1;
@@ -654,7 +693,8 @@ function renderList() {
     const top = document.createElement('div'); top.className = 'stop';
     const tot = document.createElement('span'); tot.className = 'tot'; tot.textContent = s.total;
     top.append(name, tot);
-    acts.append(open, del);
+    const exp = btn('تصدير', 'btn', () => exportCalc(s));
+    acts.append(open, exp, del);
     card.append(top, meta, acts);
     list.appendChild(card);
   });
