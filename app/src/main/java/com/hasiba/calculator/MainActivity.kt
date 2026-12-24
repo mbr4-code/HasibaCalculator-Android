@@ -3,6 +3,7 @@ package com.hasiba.calculator
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.os.Bundle
+import android.content.Intent
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -29,6 +30,19 @@ class MainActivity : Activity() {
         web.addJavascriptInterface(object {
             @JavascriptInterface fun version(): String = updater.versionName()
             @JavascriptInterface fun checkUpdate() = updater.check(true)
+            // يفتح تطبيق حِسابي مباشرة ويرسل له الحساب. يرجع false إذا ما هو مثبت.
+            @JavascriptInterface fun sendToHesabi(text: String): Boolean {
+                val pkg = "sd.hesabi.app"
+                try { this@MainActivity.packageManager.getPackageInfo(pkg, 0) } catch (e: Exception) { return false }
+                this@MainActivity.runOnUiThread {
+                    this@MainActivity.startActivity(Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        setPackage(pkg)
+                        putExtra(Intent.EXTRA_TEXT, text)
+                    })
+                }
+                return true
+            }
         }, "Android")
         web.webViewClient = WebViewClient()
         web.webChromeClient = WebChromeClient()

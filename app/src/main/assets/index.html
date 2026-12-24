@@ -151,7 +151,7 @@ const KEYS = [
   ['7'],['8'],['9'],['×','op'],
   ['4'],['5'],['6'],['−','op'],
   ['1'],['2'],['3'],['+','op tall'],
-  ['0'],['.'],['=','eq']
+  ['.'],['0'],['=','eq']
 ];
 
 let rows = [{ op: '', val: '' }];
@@ -608,7 +608,7 @@ $('saveOk').onclick = () => {
 };
 
 // Export a saved calculation as JSON (copied to clipboard) for the Hesabi app
-function exportCalc(s) {
+function exportCalc(s, btnEl) {
   const src = s.rows.filter(r => r.val !== '');
   if (!src.length) return flash('الحساب فاضي');
   let dirty = false;
@@ -618,7 +618,25 @@ function exportCalc(s) {
   });
   if (dirty) persist();
   const doc = { format: 'hasiba-calc', version: 1, id: s.id, name: s.name, total: s.total, rows: lines };
-  cp(JSON.stringify(doc)).then(ok => flash(ok ? 'تم نسخ الحساب ✓ الصقه في حِسابي' : 'تعذّر النسخ'));
+  const txt = JSON.stringify(doc);
+  if (window.Android && Android.sendToHesabi && Android.sendToHesabi(txt)) {
+    vib(10);
+    if (btnEl) {
+      const o = btnEl.textContent;
+      btnEl.textContent = 'أُرسل لحِسابي ✓';
+      btnEl.disabled = true;
+      setTimeout(() => { btnEl.textContent = o; btnEl.disabled = false; }, 1800);
+    }
+    return;
+  }
+  cp(txt).then(ok => {
+    vib(10);
+    if (!btnEl) return flash(ok ? 'تم نسخ الحساب ✓' : 'تعذّر النسخ');
+    const old = btnEl.textContent;
+    btnEl.textContent = ok ? 'تم النسخ ✓' : 'تعذّر النسخ';
+    btnEl.disabled = true;
+    setTimeout(() => { btnEl.textContent = old; btnEl.disabled = false; }, 1800);
+  });
 }
 
 // Saved list
@@ -693,7 +711,7 @@ function renderList() {
     const top = document.createElement('div'); top.className = 'stop';
     const tot = document.createElement('span'); tot.className = 'tot'; tot.textContent = s.total;
     top.append(name, tot);
-    const exp = btn('تصدير', 'btn', () => exportCalc(s));
+    const exp = btn('تصدير', 'btn', () => exportCalc(s, exp));
     acts.append(open, exp, del);
     card.append(top, meta, acts);
     list.appendChild(card);
